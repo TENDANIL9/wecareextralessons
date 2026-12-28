@@ -1,0 +1,89 @@
+:root{--bg:#f6f4ee;--card:#fff;--ink:#14231c;--mute:#55665d;--line:#d9d5c8;--deep:#0f4d3a;--on:#fff;--sun:#f2a900;--ok:#1c7c4a;--no:#b3362b;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1714;--card:#17241f;--ink:#e9efe9;--mute:#9db0a5;--line:#2c3d35;--deep:#1d6b51;--ok:#5fcf93;--no:#ff8f82}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Atkinson Hyperlegible',system-ui,sans-serif}
+h1,h2,h3{font-family:'Bricolage Grotesque',system-ui,sans-serif;line-height:1.1;margin:0 0 .5rem}
+h2{font-size:1.6rem}
+h1{font-size:clamp(2.2rem,10vw,4rem);font-weight:800}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+
+header{background:var(--deep);color:var(--on);padding:1rem 1rem 1rem;border-bottom:6px solid var(--sun)}
+.wrap{max-width:960px;margin:0 auto}
+header p{margin:.2rem 0}
+.account{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:.6rem;margin-bottom:.9rem;font-size:.92rem;overflow-wrap:anywhere}
+.slogan{color:var(--sun);font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+
+nav{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--line);overflow-x:auto}
+nav .wrap{display:flex;gap:.25rem;padding:.4rem .5rem}
+nav a{white-space:nowrap;padding:.55rem .8rem;border-radius:99px;color:var(--ink);text-decoration:none}
+nav a[aria-current]{background:var(--deep);color:var(--on)}
+
+main{max-width:960px;margin:0 auto;padding:1.25rem 1rem 3rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1rem;margin-bottom:.9rem}
+.grid{display:grid;gap:.9rem;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));margin-bottom:.9rem}
+.grid>.card,.grid>.poster{margin:0}
+.mute{color:var(--mute);font-size:.92rem}
+.error{color:var(--no);font-weight:700}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:.75rem;justify-content:space-between;align-items:flex-start;padding:.55rem 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list li>:first-child{flex:1;min-width:0;overflow-wrap:anywhere;white-space:pre-line}
+
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.5rem .65rem;max-width:100%}
+button,.btn{cursor:pointer;background:var(--deep);color:var(--on);border:0;font-weight:700;border-radius:10px;padding:.55rem .9rem;text-decoration:none;display:inline-block}
+button:disabled{opacity:.6;cursor:wait}
+.gold{background:var(--sun);color:#1c1400}
+button.plain{background:transparent;color:var(--mute);border:1px solid var(--line);font-weight:400;padding:.3rem .6rem}
+.row{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0;align-items:center}
+.grow{flex:1 1 12rem;min-width:0}
+.tabs button{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.tabs button[aria-pressed=true]{background:var(--sun);color:#1c1400;border-color:var(--sun)}
+
+h4{margin:1rem 0 .2rem;font-size:1rem}
+.list .actions{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:flex-end}
+a.small{padding:.3rem .6rem}
+#resForm,#lessonForm{scroll-margin-top:4.5rem}
+.fields{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));margin:.5rem 0}
+.fields label{display:block}
+.fields input,.fields select{display:block;width:100%;margin-top:.2rem}
+fieldset{border:0;padding:0;margin:.75rem 0;min-width:0}
+legend{padding:0}
+#learnerForm{scroll-margin-top:4.5rem}
+#learnerSubjects label{padding:.3rem .5rem .3rem 0}
+.learner h3{overflow-wrap:anywhere}
+.learner p{margin:.2rem 0;overflow-wrap:anywhere}
+.months{display:grid;gap:.4rem;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr));margin:.75rem 0}
+.months button{background:transparent;color:var(--ink);border:1px solid var(--line);padding:.35rem .4rem;font-weight:400;line-height:1.25}
+.months small{display:block;color:var(--mute)}
+.months .paid{border-color:var(--ok)}
+.months .paid small{color:var(--ok);font-weight:700}
+.months .due{border-color:var(--no)}
+.months .due small{color:var(--no);font-weight:700}
+
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:.9rem}
+table{border-collapse:collapse;width:100%;font-size:.93rem}
+th,td{border-bottom:1px solid var(--line);padding:.45rem .55rem;text-align:left;white-space:nowrap}
+td input{width:7.5rem;padding:.3rem .4rem}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--card)}
+.mark button{width:2.3rem;padding:.4rem 0;background:transparent;border:1px solid var(--line);color:var(--mute);margin-right:.25rem}
+#regTable .today{box-shadow:inset 0 3px var(--sun)}
+.mark button.p[aria-pressed=true]{background:#1c7c4a;color:#fff}
+.mark button.a[aria-pressed=true]{background:#b3362b;color:#fff}
+.P{color:var(--ok);font-weight:700}
+.A{color:var(--no);font-weight:700}
+
+.poster{background:#0f4d3a;color:#fff;border:4px solid var(--sun);border-radius:14px;padding:1.25rem;text-align:center}
+.poster h2{font-size:1.7rem}
+.poster p{margin:.4rem 0}
+.poster .big{font:800 1.5rem/1.2 'Bricolage Grotesque',system-ui,sans-serif;color:#f2a900;margin:.6rem 0}
+figure{margin:0}
+figure button{margin-top:.4rem}
+img.up{width:100%;border-radius:12px;display:block}
+
+dialog{width:min(26rem,calc(100vw - 2rem));color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.25rem}
+dialog::backdrop{background:#0009}
+dialog label{display:block;margin:.6rem 0}
+dialog label input{display:block;width:100%}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

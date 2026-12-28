@@ -1,0 +1,1 @@
+ALTER TABLE "resources" ADD COLUMN "kind" text DEFAULT 'resource' NOT NULL;

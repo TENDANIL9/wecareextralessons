@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WE CARE Extra Classes</title>
+<meta name="description" content="WE CARE Extra Classes for Grades 8 to 12 at Ha-Sivhaga: weekly timetable, fees, WhatsApp groups, online lessons, homework, tests and resources.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:wght@600;800&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header><div class="wrap">
+<div class="account"><span id="who" hidden></span><button class="gold" id="signIn">Log in</button><button class="gold" id="signOut" hidden>Log out</button></div>
+<p class="slogan">Learn · Grow · Succeed</p>
+<h1>WE CARE<br>Extra Classes</h1>
+<p>The new name of Mbonyolosi Extra Classes</p>
+<p>Grades 8–12 · Opposite Tshikwarani Primary School, Ha-Sivhaga</p>
+<p><strong>2027 classes resume Tuesday, 5 January</strong></p>
+</div></header>
+<nav aria-label="Sections"><div class="wrap" id="nav"></div></nav>
+<main>
+<p class="mute" id="status" role="status">Loading latest updates…</p>
+
+<section class="view" id="v-home">
+<div class="card" id="week" hidden><h2>This week’s classes</h2><p class="mute" id="weekFor"></p><ul class="list" id="weekList"></ul></div>
+<div class="card"><h2>Notices</h2><ul class="list" id="notices"></ul>
+<form class="row ed" id="noticeForm" hidden><input name="text" placeholder="Write a notice" aria-label="New notice" class="grow" maxlength="1000" required><button>Post notice</button></form></div>
+<div class="grid" id="posters"></div>
+<div class="grid">
+<div class="poster"><h2>Re-opening</h2><p class="big">05 January 2027</p><p><strong>Mathematics</strong><br>Grade 8–12</p><p><strong>Natural Sciences</strong><br>Grade 8–9</p><p><strong>Mathematical Literacy, Physical Sciences and Life Sciences</strong><br>Grade 10–12</p></div>
+<div class="poster"><h2>New venue</h2><p class="big">Opposite Tshikwarani Primary School</p><p>Classes resume Tuesday, 5 January 2027.</p><p>No entry without the first payment and registration fee.</p></div>
+<div class="poster"><h2>2027 fees</h2><p class="big">R150 per subject</p><p>2 subjects R300<br>3 subjects R450</p><p>New learners add R100 registration.</p><p><a href="#info">How to pay and register</a></p></div>
+</div>
+<form class="card ed" id="posterForm" hidden><h3>Add a poster image</h3><div class="row"><input type="file" name="file" accept="image/jpeg,image/png,image/webp" aria-label="Poster image" required><input name="alt" class="grow" maxlength="300" placeholder="Describe the poster for people who can’t see it" aria-label="Poster description" required><button>Add poster</button></div></form>
+</section>
+
+<section class="view" id="v-info" hidden><h2>Information</h2>
+<div class="card"><h3>My grade</h3><div class="row"><select id="myGrade" aria-label="My grade"></select></div><p class="mute">Shows your grade’s classes and group first, on this device.</p></div>
+<div class="card"><h3>Fees</h3><div class="scroll"><table><tbody><tr><td>1 subject</td><td>R150</td></tr><tr><td>2 subjects</td><td>R300</td></tr><tr><td>3 subjects</td><td>R450</td></tr><tr><td>Registration (new learners, once)</td><td>R100</td></tr></tbody></table></div><p>Payments run from January to November 2027.</p><p class="mute">No entry without the first payment and the registration fee (where it applies).</p></div>
+<div class="card"><h3>How to pay</h3><p><strong>Bank deposit or EFT:</strong> FNB, account number <strong style="user-select:all">63190667750</strong><br><strong>Reference:</strong> child’s name, surname and grade</p><p><strong>Cash:</strong> bring it on Tuesday, 5 January 2027</p><p>After paying by bank, send proof of payment to a coordinator on WhatsApp.</p></div>
+<div class="card"><h3>How to register</h3><ol><li>Choose your grade and subjects.</li><li>Pay the first fee, plus registration if you are new.</li><li>Send the learner’s details and proof of payment to a coordinator.</li><li>Include an email address, the learner’s own or a parent’s. A coordinator registers the learner with it.</li><li>Choose “Log in”, then “Create account” with that same email. Your WhatsApp groups and the online lessons, homework, tests and resources for your subjects then open.</li></ol></div>
+<h2>Contact the coordinators</h2>
+<div class="grid">
+<div class="card"><h3>Mr Mashige</h3><a href="tel:+27826385423">082 638 5423</a></div>
+<div class="card"><h3>Mr Lirumo</h3><a href="tel:+27794722947">079 472 2947</a></div>
+<div class="card"><h3>Miss Motalane</h3><a href="tel:+27727655343">072 765 5343</a></div>
+</div>
+</section>
+
+<section class="view" id="v-timetable" hidden><h2>Weekly timetable</h2><p class="mute">Every grade and subject. “—” means not yet scheduled.</p>
+<div class="row"><select id="ttGrade" aria-label="Show grade"></select><button id="ttPdf">Download PDF</button><button id="ttJpg">Download JPG</button></div>
+<div class="row tabs" id="dayTabs"></div>
+<div class="card"><ul class="list" id="dayList"></ul></div>
+<h3>Whole week</h3><p class="mute ed" hidden>Type a time such as 15:00–16:30. Each box saves when you leave it; clear a box to unschedule the class.</p>
+<div class="scroll"><table id="tt"></table></div></section>
+
+<section class="view" id="v-join" hidden><h2>WhatsApp groups</h2><div class="card locked" hidden></div><p class="mute" id="linksHelp" hidden>Join your grade’s group. Parents and Notices are for updates. Please keep these links to yourself.</p><div class="grid" id="links"></div></section>
+
+<section class="view" id="v-lessons" hidden><h2>Online lessons</h2><div class="card locked" hidden></div>
+<p class="mute" id="lessonsHelp" hidden>Join on Microsoft Teams or Zoom at the time shown. Please keep these links to yourself.</p>
+<div class="row ed" hidden><select id="lesGrade" aria-label="Filter by grade"></select></div>
+<form class="card ed" id="lessonForm" hidden><h3>Add an online lesson</h3>
+<div class="fields"><label>Grade<select name="grade" id="oGrade"></select></label>
+<label>Subject<select name="subject" id="oSubj"></select></label>
+<label>Lesson<input name="title" id="oTitle" maxlength="150" placeholder="e.g. Algebra revision" required></label>
+<label>Day and time<input name="schedule" maxlength="100" placeholder="e.g. Mondays, 17:00–18:00" required></label></div>
+<div class="fields"><label>Microsoft Teams or Zoom link<input name="url" type="url" maxlength="1000" placeholder="https://" required></label></div>
+<div class="row"><button>Add lesson</button></div></form>
+<div class="grid" id="lessons"></div></section>
+
+<section class="view" id="v-resources" hidden><h2>Homework, tests and resources</h2><div class="card locked" hidden></div>
+<div class="row ed" hidden><select id="resGrade" aria-label="Filter by grade"></select></div>
+<form class="card ed" id="resForm" hidden><h3>Add homework, a test or a resource</h3>
+<div class="row"><select name="kind" id="rKind" aria-label="Type"></select><select name="grade" id="rGrade" aria-label="Grade"></select><select name="subject" id="rSubj" aria-label="Subject"></select></div>
+<div class="row"><input name="title" id="rTitle" placeholder="Title, e.g. Algebra homework, week 3" aria-label="Title" class="grow" maxlength="150" required></div>
+<div class="row"><input name="url" type="url" placeholder="https:// link (Google Drive etc.)" aria-label="Link" class="grow"></div>
+<div class="row"><label>or attach a PDF, Word document or photo, up to 4 MB <input type="file" name="file" accept=".pdf,.doc,.docx,image/jpeg,image/png,image/webp"></label></div>
+<div class="row"><button>Add for learners</button></div></form>
+<div class="grid" id="packs"></div></section>
+
+<section class="view" id="v-registration" hidden><h2>Learner registration</h2>
+<div class="card ed-not"><p>Coordinators register learners here once they have paid.</p><p><a href="#info">See how to pay and register</a></p></div>
+<div class="ed" hidden>
+<form class="card" id="learnerForm"><h3 id="learnerTitle">Register a learner</h3>
+<div class="fields"><label>Name and surname<input name="name" maxlength="120" autocomplete="off" required></label>
+<label>Email for logging in<input type="email" name="email" maxlength="254" autocomplete="off" required></label>
+<label>Grade<select name="grade" id="lGrade"></select></label></div>
+<p class="mute">Use the learner’s own email or a parent’s. Brothers and sisters can share one.</p>
+<fieldset><legend>Subjects</legend><div class="row" id="learnerSubjects"></div></fieldset>
+<div class="fields" id="firstPayment"><label>First month paid<select name="month" id="lMonth"></select></label>
+<label>Proof of payment<input type="file" name="proof" accept="application/pdf,image/jpeg,image/png,image/webp"></label></div>
+<p class="mute" id="proofHelp">PDF or photo, up to 4 MB. Leave it empty for cash.</p>
+<div class="row"><button id="learnerSave">Register learner</button><button type="button" class="plain" id="learnerCancel" hidden>Cancel</button></div></form>
+<h3>Registered learners</h3>
+<p class="mute">Choose a month to record a payment or attach proof. Unpaid months do not block access; remove a learner to end it.</p>
+<div class="row"><select id="lFilter" aria-label="Show grade"></select><select id="lPaid" aria-label="Show payment status"><option value="">Everyone</option><option value="behind">Payments outstanding</option></select><span class="mute" id="lCount"></span></div>
+<div id="learnerList"></div>
+</div></section>
+
+<section class="view" id="v-registers" hidden><h2>Attendance registers</h2>
+<div class="card" id="regLocked"><p>Attendance registers are private. Only the coordinators can open them.</p><button id="regSignIn">Log in</button></div>
+<div id="reg" hidden>
+<div class="row tabs" id="gradeTabs"></div>
+<div class="row"><select id="regSubj" aria-label="Subject"></select></div>
+<div class="row"><button type="button" class="plain" id="weekBack">Previous week</button><input type="date" id="regDate" aria-label="Show the week of"><button type="button" class="plain" id="weekNext">Next week</button><button type="button" class="plain" id="weekNow">This week</button></div>
+<h3 id="regWeek" aria-live="polite"></h3>
+<div class="scroll"><table id="regTable"></table></div>
+<p class="mute">Add, edit or remove learners under <a href="#registration">Registration</a>.</p>
+<h3>All lessons</h3><div class="row"><button id="regCsv">Download register (CSV)</button></div>
+<div class="scroll"><table id="regHistory"></table></div>
+<div class="card"><h3>Coordinators</h3><p class="mute">Add a coordinator’s email here. They then choose “Log in”, create an account with that same email, and confirm it from their inbox.</p><ul class="list" id="staffList"></ul>
+<form class="row" id="staffForm"><input type="email" name="email" class="grow" placeholder="name@example.com" aria-label="Coordinator’s email" required><button>Add coordinator</button></form></div>
+</div></section>
+</main>
+
+<dialog id="auth" aria-labelledby="authTitle"><form id="authForm">
+<h2 id="authTitle"></h2><p class="mute" id="authHelp"></p>
+<label id="authEmail">Email<input type="email" name="email" autocomplete="username" required></label>
+<label id="authPassword">Password<input type="password" name="password" minlength="8" required></label>
+<p id="authMsg" role="alert"></p>
+<div class="row"><button id="authGo"></button><button type="button" class="plain" id="authClose">Close</button></div>
+<div class="row" id="authMore"><button type="button" class="plain" data-mode="login">Log in</button><button type="button" class="plain" data-mode="signup">Create account</button><button type="button" class="plain" data-mode="forgot">Forgot password</button></div>
+<p class="mute" id="authOwner">Site owner? <a href="/staff-sign-in">Sign in with Netlify</a></p>
+</form></dialog>
+
+<dialog id="pay" aria-labelledby="payTitle"><form id="payForm">
+<h2 id="payTitle"></h2><p id="payState"></p>
+<label>Proof of payment (PDF or photo, up to 4 MB)<input type="file" name="proof" accept="application/pdf,image/jpeg,image/png,image/webp" required></label>
+<p id="payMsg" role="alert"></p>
+<div class="row"><button>Attach proof</button><button type="button" id="payCash">Mark paid without proof</button><button type="button" class="plain" id="payClear">Mark as not paid</button><button type="button" class="plain" id="payClose">Close</button></div>
+</form></dialog>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
