@@ -618,10 +618,9 @@ for (const kind of ["pdf", "jpg"] as const) {
     const button = e.currentTarget as HTMLButtonElement;
     button.disabled = true;
     try {
-      const grade = select("ttGrade").value;
       const { exportTimetable } = await import("./timetable-export.ts");
-      const rows = classRows(grade).map((r) => ({ ...r, times: DAYS.map((_, d) => timeFor(r.grade, r.subject, d)) }));
-      await exportTimetable(kind, rows, `Weekly timetable · ${grade ? `Grade ${grade}` : "All grades"}`);
+      const rows = classRows("").map((r) => ({ ...r, times: DAYS.map((_, d) => timeFor(r.grade, r.subject, d)) }));
+      await exportTimetable(kind, rows, "Weekly timetable · All grades");
     } catch {
       status("The download did not work. Please try again.", true);
     } finally {
