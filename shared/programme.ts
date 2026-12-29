@@ -57,3 +57,6 @@ export const FILE_TYPES: Record<string, string> = {
   "application/msword": "doc",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
 };
+
+/** Cookie set when the owner logs out. It can only take access away, so it needs no signature. */
+export const OWNER_LOGGED_OUT = "owner_logged_out";

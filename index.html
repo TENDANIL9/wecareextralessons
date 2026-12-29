@@ -111,8 +111,18 @@
 <p class="mute">Add, edit or remove learners under <a href="#registration">Registration</a>.</p>
 <h3>All lessons</h3><div class="row"><button id="regCsv">Download register (CSV)</button></div>
 <div class="scroll"><table id="regHistory"></table></div>
-<div class="card"><h3>Coordinators</h3><p class="mute">Add a coordinator’s email here. They then choose “Log in”, create an account with that same email, and confirm it from their inbox.</p><ul class="list" id="staffList"></ul>
-<form class="row" id="staffForm"><input type="email" name="email" class="grow" placeholder="name@example.com" aria-label="Coordinator’s email" required><button>Add coordinator</button></form></div>
+</div></section>
+
+<section class="view" id="v-coordinators" hidden><h2>Coordinators</h2>
+<div class="card" id="staffLocked"><p>Only the site owner can register coordinators.</p><a class="btn" href="/staff-sign-in">Owner log in</a></div>
+<div id="staff" hidden>
+<form class="card" id="staffForm"><h3>Register a coordinator</h3>
+<div class="fields"><label>Name and surname<input name="name" maxlength="120" autocomplete="off" required></label>
+<label>Email for logging in<input type="email" name="email" maxlength="254" autocomplete="off" required></label></div>
+<p class="mute">Coordinators can post notices, set the timetable, register learners, record payments and mark attendance. They cannot add or remove coordinators.</p>
+<div class="row"><button>Register coordinator</button></div></form>
+<div class="card"><h3>Registered coordinators</h3><ul class="list" id="staffList"></ul></div>
+<div class="card"><h3>What the coordinator does next</h3><ol><li>Open this site and choose “Log in”, then “Create account”.</li><li>Use the email you registered and choose a password.</li><li>Open the link in the confirmation email.</li></ol></div>
 </div></section>
 </main>
 
@@ -123,7 +133,7 @@
 <p id="authMsg" role="alert"></p>
 <div class="row"><button id="authGo"></button><button type="button" class="plain" id="authClose">Close</button></div>
 <div class="row" id="authMore"><button type="button" class="plain" data-mode="login">Log in</button><button type="button" class="plain" data-mode="signup">Create account</button><button type="button" class="plain" data-mode="forgot">Forgot password</button></div>
-<p class="mute" id="authOwner">Site owner? <a href="/staff-sign-in">Sign in with Netlify</a></p>
+<div id="authOwner"><p class="mute">Are you the site owner? Log in with your Netlify account.</p><a class="btn gold" href="/staff-sign-in">Owner log in</a></div>
 </form></dialog>
 
 <dialog id="pay" aria-labelledby="payTitle"><form id="payForm">
