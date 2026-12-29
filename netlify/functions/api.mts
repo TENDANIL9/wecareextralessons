@@ -211,10 +211,9 @@ async function route(req: Request, context: Context): Promise<Response> {
     return json({ ok: true });
   }
 
-  // Everything below is for coordinators and the owner only.
+  // Everything below is for coordinators and the owner only. Both have the same control.
   const { editor } = await currentVisitor(context);
   if (!editor) throw new HttpError(401, "Please log in as a coordinator.");
-  if (area === "staff" && !editor.owner) throw new HttpError(403, "Only the owner can manage coordinators.");
 
   switch (action) {
     case "POST notices": {
@@ -426,9 +425,13 @@ async function route(req: Request, context: Context): Promise<Response> {
       await db.insert(staff).values(values).onConflictDoUpdate({ target: staff.email, set: { name: values.name } });
       return json(values, 201);
     }
-    case "DELETE staff":
-      await db.delete(staff).where(eq(staff.email, decodeURIComponent(id ?? "")));
+    case "DELETE staff": {
+      const target = decodeURIComponent(id ?? "");
+      // Stops a coordinator locking themselves out by accident; another coordinator or the owner can remove them.
+      if (!editor.owner && target === editor.email) throw bad("You cannot remove yourself. Ask another coordinator or the owner.");
+      await db.delete(staff).where(eq(staff.email, target));
       return json({ ok: true });
+    }
   }
   throw new HttpError(404, "Not found.");
 }
