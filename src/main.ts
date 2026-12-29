@@ -22,7 +22,7 @@ type Learner = { id: number; name: string; email: string | null; grade: number; 
 type Payment = { learnerId: number; month: number; fileKey: string | null };
 
 const VIEWS: Record<string, string> = {
-  home: "Home", info: "Information", timetable: "Timetable", join: "WhatsApp", lessons: "Online lessons", resources: "Homework & resources", registration: "Registration", registers: "Attendance registers",
+  home: "Home", info: "Information", timetable: "Timetable", join: "WhatsApp", lessons: "Online lessons", resources: "Homework & resources", registration: "Registration", registers: "Attendance registers", coordinators: "Coordinators",
 };
 let site: Site = { editor: null, learners: [], notices: [], posters: [], slots: [], links: [], resources: [] };
 let register: Register = { learners: [], marks: [] };
@@ -505,9 +505,12 @@ function downloadCsv() {
 }
 
 async function loadStaff() {
-  const rows = await api<{ email: string }[]>("GET", "staff");
-  $("staffList").replaceChildren(...rows.map((r) =>
-    h("li", {}, h("span", {}, r.email), removeButton(r.email, `staff/${encodeURIComponent(r.email)}`, load))));
+  const rows = await api<{ email: string; name: string | null }[]>("GET", "staff");
+  $("staffList").replaceChildren(...(rows.length
+    ? rows.map((r) => h("li", {},
+        h("span", {}, r.name && h("strong", {}, r.name), r.name && "\n", r.email),
+        removeButton(r.name ?? r.email, `staff/${encodeURIComponent(r.email)}`, loadStaff)))
+    : [h("li", { class: "mute" }, "No coordinators registered yet.")]));
 }
 
 // ---- page ----
@@ -516,13 +519,16 @@ async function load() {
   const { editor } = site;
   email = editor?.email ?? (await identityEmail());
   $("who").hidden = !email;
-  $("who").textContent = editor ? `Editing as ${email}` : site.learners.length ? `Logged in as ${email}` : `${email} is not registered yet`;
+  $("who").textContent = editor ? `${editor.owner ? "Owner" : "Coordinator"}: ${email}` : site.learners.length ? `Logged in as ${email}` : `${email} is not registered yet`;
   $("signIn").hidden = !!email;
-  $("signOut").hidden = !email || !!editor?.owner;
+  $("signOut").hidden = !email;
   for (const el of document.querySelectorAll<HTMLElement>(".ed")) el.hidden = !editor;
   for (const el of document.querySelectorAll<HTMLElement>(".ed-not")) el.hidden = !!editor;
   $("regLocked").hidden = !!editor;
   $("reg").hidden = !editor;
+  $("staffLocked").hidden = !!editor?.owner;
+  $("staff").hidden = !editor?.owner;
+  showView();
   renderHome();
   renderTimetable();
   renderLocked();
@@ -531,7 +537,7 @@ async function load() {
   renderResources();
   if (editor) {
     setRegGrade(regGrade);
-    await Promise.all([loadStaff(), loadLearners()]);
+    await Promise.all([editor.owner && loadStaff(), loadLearners()]);
   } else {
     regRequest++;
     register = { learners: [], marks: [] };
@@ -539,15 +545,15 @@ async function load() {
     enrolment = { learners: [], payments: [] };
     editLearner(null);
     renderLearners();
-    $("staffList").replaceChildren();
   }
+  if (!editor?.owner) $("staffList").replaceChildren();
 }
 
 function showView() {
   const id = location.hash.slice(1);
   const current = Object.hasOwn(VIEWS, id) ? id : "home";
   for (const v of Object.keys(VIEWS)) $(`v-${v}`).hidden = v !== current;
-  $("nav").replaceChildren(...Object.entries(VIEWS).map(([v, label]) =>
+  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([v]) => v !== "coordinators" || site.editor?.owner).map(([v, label]) =>
     h("a", { href: `#${v}`, "aria-current": v === current ? "page" : undefined }, label)));
 }
 
@@ -676,12 +682,21 @@ $("payClear").addEventListener("click", () => {
   if (confirm("Mark this month as not paid? Any proof attached to it is deleted.")) void savePayment((path) => api("DELETE", path));
 });
 $("payClose").addEventListener("click", () => $<HTMLDialogElement>("pay").close());
-onSubmit("staffForm", "Coordinator added. They can now create an account with that email.", (f) =>
-  api("POST", "staff", { email: field(f, "email") }), loadStaff);
+onSubmit("staffForm", "Coordinator registered. They can now create an account with that email.", (f) =>
+  api("POST", "staff", { name: field(f, "name"), email: field(f, "email") }), loadStaff);
 
 $("signIn").addEventListener("click", () => openLogin());
 $("regSignIn").addEventListener("click", () => openLogin());
-$("signOut").addEventListener("click", () => void save(null, "Logged out.", async () => { await logout(); await load(); }));
+$("signOut").addEventListener("click", async (e) => {
+  const wasOwner = site.editor?.owner;
+  await save(e.currentTarget as HTMLButtonElement,
+    wasOwner ? "Logged out. On a shared device, also log out at netlify.com." : "Logged out.",
+    async () => {
+      await api("POST", "logout");
+      if (await identityEmail()) await logout();
+      await load();
+    });
+});
 addEventListener("hashchange", () => { showView(); scrollTo(0, 0); });
 
 showView();

@@ -4,7 +4,7 @@ import { getUser } from "@netlify/identity";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { attendance, groupLinks, learners, notices, payments, posters, resources, slots, staff } from "../../db/schema.js";
-import { FILE_TYPES, GRADES, groupOpenTo, GROUPS, LESSON, MATERIALS, MAX_UPLOAD, meetingService, PAY_MONTHS, subjectsFor } from "../../shared/programme.js";
+import { FILE_TYPES, GRADES, groupOpenTo, GROUPS, LESSON, MATERIALS, MAX_UPLOAD, meetingService, OWNER_LOGGED_OUT, PAY_MONTHS, subjectsFor } from "../../shared/programme.js";
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -24,7 +24,9 @@ type Visitor = { editor: Editor | null; learners: Learner[] };
 
 /** Works out who is asking. Checked on every request, so removing someone takes effect immediately. */
 async function currentVisitor(context: Context): Promise<Visitor> {
-  if (context.user) return { editor: { email: context.user.email ?? "Site owner", owner: true }, learners: [] };
+  // The owner signs in through Netlify, which has no sign-out of its own, so this site remembers that they logged out.
+  if (context.user && !context.cookies.get(OWNER_LOGGED_OUT))
+    return { editor: { email: context.user.email ?? "Site owner", owner: true }, learners: [] };
   const user = await getUser();
   // confirmedAt only comes from the Identity service itself, never from unverified token contents.
   if (!user?.email || !user.confirmedAt) return { editor: null, learners: [] };
@@ -199,9 +201,20 @@ async function route(req: Request, context: Context): Promise<Response> {
     });
   }
 
-  // Everything below is for coordinators only.
   if (req.method !== "GET" && req.headers.get("origin") !== url.origin) throw new HttpError(403, "Request blocked.");
-  if (!(await currentVisitor(context)).editor) throw new HttpError(401, "Please sign in as a coordinator.");
+
+  if (action === "POST logout") {
+    if (context.user)
+      context.cookies.set({
+        name: OWNER_LOGGED_OUT, value: "1", path: "/", httpOnly: true, secure: url.protocol === "https:", sameSite: "Lax", maxAge: 30 * 86400,
+      });
+    return json({ ok: true });
+  }
+
+  // Everything below is for coordinators and the owner only.
+  const { editor } = await currentVisitor(context);
+  if (!editor) throw new HttpError(401, "Please log in as a coordinator.");
+  if (area === "staff" && !editor.owner) throw new HttpError(403, "Only the owner can manage coordinators.");
 
   switch (action) {
     case "POST notices": {
@@ -405,11 +418,13 @@ async function route(req: Request, context: Context): Promise<Response> {
     }
 
     case "GET staff":
-      return json(await db.select().from(staff).orderBy(asc(staff.email)));
+      return json(await db.select().from(staff).orderBy(asc(staff.name), asc(staff.email)));
     case "POST staff": {
-      const email = emailAddress((await body(req)).email);
-      await db.insert(staff).values({ email }).onConflictDoNothing();
-      return json({ email }, 201);
+      const b = await body(req);
+      const values = { name: str(b.name, "Name", 120), email: emailAddress(b.email) };
+      // Registering the same email again corrects the name.
+      await db.insert(staff).values(values).onConflictDoUpdate({ target: staff.email, set: { name: values.name } });
+      return json(values, 201);
     }
     case "DELETE staff":
       await db.delete(staff).where(eq(staff.email, decodeURIComponent(id ?? "")));
