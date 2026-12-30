@@ -505,12 +505,14 @@ function downloadCsv() {
 }
 
 async function loadStaff() {
-  const rows = await api<{ email: string; name: string | null }[]>("GET", "staff");
+  const rows = await api<{ email: string; name: string | null; permanent: boolean }[]>("GET", "staff");
   $("staffList").replaceChildren(...(rows.length
     ? rows.map((r) => h("li", {},
         h("span", {}, r.name && h("strong", {}, r.name), r.name && "\n", r.email),
         !site.editor?.owner && r.email === site.editor?.email
           ? h("span", { class: "mute" }, "You")
+          : r.permanent
+          ? h("span", { class: "mute" }, "Permanent")
           : removeButton(r.name ?? r.email, `staff/${encodeURIComponent(r.email)}`, loadStaff)))
     : [h("li", { class: "mute" }, "No coordinators registered yet.")]));
 }

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
 import { getUser } from "@netlify/identity";
@@ -22,6 +23,17 @@ type Editor = { email: string; owner: boolean };
 type Learner = { name: string; grade: number; subjects: string[] };
 type Visitor = { editor: Editor | null; learners: Learner[] };
 
+/**
+ * People who are always coordinators, without anyone registering them.
+ * Stored as SHA-256 hashes of their lowercase emails because this repository is public.
+ */
+const PERMANENT_COORDINATORS = new Set([
+  "c38e185020f8605110ed2ab7192da615e25a0de61ad636408d0372ba571262bf",
+  "c2f2c6fd281567a96aabc9ec2202ea3d41542d1600043418007f484c9bbba70f",
+  "09b548addd975eb059a34717395a9dbfebf6f309a52e9f4009e9c66966f22080",
+]);
+const isPermanent = (email: string) => PERMANENT_COORDINATORS.has(createHash("sha256").update(email).digest("hex"));
+
 /** Works out who is asking. Checked on every request, so removing someone takes effect immediately. */
 async function currentVisitor(context: Context): Promise<Visitor> {
   // The owner signs in through Netlify, which has no sign-out of its own, so this site remembers that they logged out.
@@ -39,7 +51,10 @@ async function currentVisitor(context: Context): Promise<Visitor> {
       .where(eq(learners.email, email))
       .orderBy(asc(learners.name)),
   ]);
-  return { editor: row ? { email, owner: false } : null, learners: enrolled };
+  const permanent = isPermanent(email);
+  // Adds them to the coordinators list the first time they log in.
+  if (permanent && !row) await db.insert(staff).values({ email }).onConflictDoNothing();
+  return { editor: row || permanent ? { email, owner: false } : null, learners: enrolled };
 }
 
 const mayOpenResource = (who: Visitor, r: { grade: number; subject: string }) =>
@@ -416,8 +431,10 @@ async function route(req: Request, context: Context): Promise<Response> {
       return json({ ok: true });
     }
 
-    case "GET staff":
-      return json(await db.select().from(staff).orderBy(asc(staff.name), asc(staff.email)));
+    case "GET staff": {
+      const rows = await db.select().from(staff).orderBy(asc(staff.name), asc(staff.email));
+      return json(rows.map((r) => ({ email: r.email, name: r.name, permanent: isPermanent(r.email) })));
+    }
     case "POST staff": {
       const b = await body(req);
       const values = { name: str(b.name, "Name", 120), email: emailAddress(b.email) };
@@ -429,6 +446,7 @@ async function route(req: Request, context: Context): Promise<Response> {
       const target = decodeURIComponent(id ?? "");
       // Stops a coordinator locking themselves out by accident; another coordinator or the owner can remove them.
       if (!editor.owner && target === editor.email) throw bad("You cannot remove yourself. Ask another coordinator or the owner.");
+      if (isPermanent(target)) throw bad("This person is a permanent coordinator and cannot be removed here.");
       await db.delete(staff).where(eq(staff.email, target));
       return json({ ok: true });
     }
