@@ -1,6 +1,6 @@
+import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
-import { getUser } from "@netlify/identity";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { attendance, groupLinks, learners, notices, payments, posters, resources, slots, staff } from "../../db/schema.js";
@@ -22,15 +22,43 @@ type Editor = { email: string; owner: boolean };
 type Learner = { name: string; grade: number; subjects: string[] };
 type Visitor = { editor: Editor | null; learners: Learner[] };
 
+/**
+ * People who are always coordinators, without anyone registering them.
+ * Stored as SHA-256 hashes of their lowercase emails because this repository is public.
+ */
+const PERMANENT_COORDINATORS = new Set([
+  "c38e185020f8605110ed2ab7192da615e25a0de61ad636408d0372ba571262bf",
+  "c2f2c6fd281567a96aabc9ec2202ea3d41542d1600043418007f484c9bbba70f",
+  "09b548addd975eb059a34717395a9dbfebf6f309a52e9f4009e9c66966f22080",
+]);
+const isPermanent = (email: string) => PERMANENT_COORDINATORS.has(createHash("sha256").update(email).digest("hex"));
+
+/**
+ * The confirmed email of the visitor's login, or null. Identity itself checks the login, so it cannot be forged.
+ * The library's getUser() is not used here: inside a function it sends Netlify's admin token instead of the visitor's,
+ * so it never reports whether the email is confirmed.
+ */
+async function confirmedEmail(context: Context): Promise<string | null> {
+  const token = context.cookies.get("nf_jwt");
+  const site = process.env.URL;
+  if (!token || !site) return null;
+  const url = new URL("/.netlify/identity/user", site);
+  // A redirect from http to https would drop the login.
+  if (url.hostname !== "localhost") url.protocol = "https:";
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
+  if (res.status >= 500) throw new Error(`Identity answered ${res.status}`);
+  if (!res.ok) return null; // expired or invalid login
+  const user = (await res.json()) as { email?: string; confirmed_at?: string };
+  return user.email && user.confirmed_at ? user.email.toLowerCase() : null;
+}
+
 /** Works out who is asking. Checked on every request, so removing someone takes effect immediately. */
 async function currentVisitor(context: Context): Promise<Visitor> {
   // The owner signs in through Netlify, which has no sign-out of its own, so this site remembers that they logged out.
   if (context.user && !context.cookies.get(OWNER_LOGGED_OUT))
     return { editor: { email: context.user.email ?? "Site owner", owner: true }, learners: [] };
-  const user = await getUser();
-  // confirmedAt only comes from the Identity service itself, never from unverified token contents.
-  if (!user?.email || !user.confirmedAt) return { editor: null, learners: [] };
-  const email = user.email.toLowerCase();
+  const email = await confirmedEmail(context);
+  if (!email) return { editor: null, learners: [] };
   const [[row], enrolled] = await Promise.all([
     db.select().from(staff).where(eq(staff.email, email)),
     db
@@ -39,7 +67,10 @@ async function currentVisitor(context: Context): Promise<Visitor> {
       .where(eq(learners.email, email))
       .orderBy(asc(learners.name)),
   ]);
-  return { editor: row ? { email, owner: false } : null, learners: enrolled };
+  const permanent = isPermanent(email);
+  // Adds them to the coordinators list the first time they log in.
+  if (permanent && !row) await db.insert(staff).values({ email }).onConflictDoNothing();
+  return { editor: row || permanent ? { email, owner: false } : null, learners: enrolled };
 }
 
 const mayOpenResource = (who: Visitor, r: { grade: number; subject: string }) =>
@@ -211,10 +242,9 @@ async function route(req: Request, context: Context): Promise<Response> {
     return json({ ok: true });
   }
 
-  // Everything below is for coordinators and the owner only.
+  // Everything below is for coordinators and the owner only. Both have the same control.
   const { editor } = await currentVisitor(context);
   if (!editor) throw new HttpError(401, "Please log in as a coordinator.");
-  if (area === "staff" && !editor.owner) throw new HttpError(403, "Only the owner can manage coordinators.");
 
   switch (action) {
     case "POST notices": {
@@ -417,8 +447,10 @@ async function route(req: Request, context: Context): Promise<Response> {
       return json({ ok: true });
     }
 
-    case "GET staff":
-      return json(await db.select().from(staff).orderBy(asc(staff.name), asc(staff.email)));
+    case "GET staff": {
+      const rows = await db.select().from(staff).orderBy(asc(staff.name), asc(staff.email));
+      return json(rows.map((r) => ({ email: r.email, name: r.name, permanent: isPermanent(r.email) })));
+    }
     case "POST staff": {
       const b = await body(req);
       const values = { name: str(b.name, "Name", 120), email: emailAddress(b.email) };
@@ -426,9 +458,14 @@ async function route(req: Request, context: Context): Promise<Response> {
       await db.insert(staff).values(values).onConflictDoUpdate({ target: staff.email, set: { name: values.name } });
       return json(values, 201);
     }
-    case "DELETE staff":
-      await db.delete(staff).where(eq(staff.email, decodeURIComponent(id ?? "")));
+    case "DELETE staff": {
+      const target = decodeURIComponent(id ?? "");
+      // Stops a coordinator locking themselves out by accident; another coordinator or the owner can remove them.
+      if (!editor.owner && target === editor.email) throw bad("You cannot remove yourself. Ask another coordinator or the owner.");
+      if (isPermanent(target)) throw bad("This person is a permanent coordinator and cannot be removed here.");
+      await db.delete(staff).where(eq(staff.email, target));
       return json({ ok: true });
+    }
   }
   throw new HttpError(404, "Not found.");
 }

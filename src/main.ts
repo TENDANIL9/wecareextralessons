@@ -505,11 +505,15 @@ function downloadCsv() {
 }
 
 async function loadStaff() {
-  const rows = await api<{ email: string; name: string | null }[]>("GET", "staff");
+  const rows = await api<{ email: string; name: string | null; permanent: boolean }[]>("GET", "staff");
   $("staffList").replaceChildren(...(rows.length
     ? rows.map((r) => h("li", {},
         h("span", {}, r.name && h("strong", {}, r.name), r.name && "\n", r.email),
-        removeButton(r.name ?? r.email, `staff/${encodeURIComponent(r.email)}`, loadStaff)))
+        !site.editor?.owner && r.email === site.editor?.email
+          ? h("span", { class: "mute" }, "You")
+          : r.permanent
+          ? h("span", { class: "mute" }, "Permanent")
+          : removeButton(r.name ?? r.email, `staff/${encodeURIComponent(r.email)}`, loadStaff)))
     : [h("li", { class: "mute" }, "No coordinators registered yet.")]));
 }
 
@@ -526,8 +530,8 @@ async function load() {
   for (const el of document.querySelectorAll<HTMLElement>(".ed-not")) el.hidden = !!editor;
   $("regLocked").hidden = !!editor;
   $("reg").hidden = !editor;
-  $("staffLocked").hidden = !!editor?.owner;
-  $("staff").hidden = !editor?.owner;
+  $("staffLocked").hidden = !!editor;
+  $("staff").hidden = !editor;
   showView();
   renderHome();
   renderTimetable();
@@ -537,7 +541,7 @@ async function load() {
   renderResources();
   if (editor) {
     setRegGrade(regGrade);
-    await Promise.all([editor.owner && loadStaff(), loadLearners()]);
+    await Promise.all([loadStaff(), loadLearners()]);
   } else {
     regRequest++;
     register = { learners: [], marks: [] };
@@ -545,15 +549,15 @@ async function load() {
     enrolment = { learners: [], payments: [] };
     editLearner(null);
     renderLearners();
+    $("staffList").replaceChildren();
   }
-  if (!editor?.owner) $("staffList").replaceChildren();
 }
 
 function showView() {
   const id = location.hash.slice(1);
   const current = Object.hasOwn(VIEWS, id) ? id : "home";
   for (const v of Object.keys(VIEWS)) $(`v-${v}`).hidden = v !== current;
-  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([v]) => v !== "coordinators" || site.editor?.owner).map(([v, label]) =>
+  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([v]) => v !== "coordinators" || site.editor).map(([v, label]) =>
     h("a", { href: `#${v}`, "aria-current": v === current ? "page" : undefined }, label)));
 }
 
@@ -687,6 +691,7 @@ onSubmit("staffForm", "Coordinator registered. They can now create an account wi
 
 $("signIn").addEventListener("click", () => openLogin());
 $("regSignIn").addEventListener("click", () => openLogin());
+$("staffSignIn").addEventListener("click", () => openLogin());
 $("signOut").addEventListener("click", async (e) => {
   const wasOwner = site.editor?.owner;
   await save(e.currentTarget as HTMLButtonElement,

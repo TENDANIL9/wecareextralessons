@@ -2,7 +2,7 @@ import { boolean, date, integer, pgTable, primaryKey, serial, text, timestamp } 
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-/** Coordinators who may edit the site, matched to their confirmed login email. Only the owner changes this list. */
+/** Coordinators who may edit the site, matched to their confirmed login email. Coordinators and the owner can change this list. */
 export const staff = pgTable("staff", {
   email: text().primaryKey(),
   name: text(), // null = added before names were recorded
