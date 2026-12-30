@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import type { Config, Context } from "@netlify/functions";
-import { getUser } from "@netlify/identity";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { attendance, groupLinks, learners, notices, payments, posters, resources, slots, staff } from "../../db/schema.js";
@@ -34,15 +33,32 @@ const PERMANENT_COORDINATORS = new Set([
 ]);
 const isPermanent = (email: string) => PERMANENT_COORDINATORS.has(createHash("sha256").update(email).digest("hex"));
 
+/**
+ * The confirmed email of the visitor's login, or null. Identity itself checks the login, so it cannot be forged.
+ * The library's getUser() is not used here: inside a function it sends Netlify's admin token instead of the visitor's,
+ * so it never reports whether the email is confirmed.
+ */
+async function confirmedEmail(context: Context): Promise<string | null> {
+  const token = context.cookies.get("nf_jwt");
+  const site = process.env.URL;
+  if (!token || !site) return null;
+  const url = new URL("/.netlify/identity/user", site);
+  // A redirect from http to https would drop the login.
+  if (url.hostname !== "localhost") url.protocol = "https:";
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(5000) });
+  if (res.status >= 500) throw new Error(`Identity answered ${res.status}`);
+  if (!res.ok) return null; // expired or invalid login
+  const user = (await res.json()) as { email?: string; confirmed_at?: string };
+  return user.email && user.confirmed_at ? user.email.toLowerCase() : null;
+}
+
 /** Works out who is asking. Checked on every request, so removing someone takes effect immediately. */
 async function currentVisitor(context: Context): Promise<Visitor> {
   // The owner signs in through Netlify, which has no sign-out of its own, so this site remembers that they logged out.
   if (context.user && !context.cookies.get(OWNER_LOGGED_OUT))
     return { editor: { email: context.user.email ?? "Site owner", owner: true }, learners: [] };
-  const user = await getUser();
-  // confirmedAt only comes from the Identity service itself, never from unverified token contents.
-  if (!user?.email || !user.confirmedAt) return { editor: null, learners: [] };
-  const email = user.email.toLowerCase();
+  const email = await confirmedEmail(context);
+  if (!email) return { editor: null, learners: [] };
   const [[row], enrolled] = await Promise.all([
     db.select().from(staff).where(eq(staff.email, email)),
     db
