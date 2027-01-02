@@ -1,4 +1,4 @@
-import { DAYS, FILE_TYPES, GRADES, groupOpenTo, GROUPS, LESSON, MATERIALS, MAX_UPLOAD, meetingService, PAY_MONTHS, PAY_YEAR, SUBJECTS, subjectsFor } from "../shared/programme.ts";
+import { DAYS, FILE_TYPES, GRADES, GROUPS, LESSON, MATERIALS, MAX_UPLOAD, meetingService, PAY_MONTHS, PAY_YEAR, SUBJECTS, subjectsFor } from "../shared/programme.ts";
 import { finishEmailLink, identityEmail, logout, openLogin, setupAuth } from "./auth.ts";
 import { $, api, download, h, prepareUpload, shrinkImage } from "./util.ts";
 
@@ -24,6 +24,8 @@ type Payment = { learnerId: number; month: number; fileKey: string | null };
 const VIEWS: Record<string, string> = {
   home: "Home", info: "Information", timetable: "Timetable", join: "WhatsApp", lessons: "Online lessons", resources: "Homework & resources", registration: "Registration", registers: "Attendance registers", coordinators: "Coordinators",
 };
+/** Sections registered learners do not use. The server refuses them this data too. */
+const STAFF_VIEWS = ["registration", "registers", "coordinators"];
 let site: Site = { editor: null, learners: [], notices: [], posters: [], slots: [], links: [], resources: [] };
 let register: Register = { learners: [], marks: [] };
 let enrolment: { learners: Learner[]; payments: Payment[] } = { learners: [], payments: [] };
@@ -38,6 +40,8 @@ const readMyGrade = () => {
 };
 let myGrade = GRADES.includes(Number(readMyGrade())) ? readMyGrade() : "";
 
+/** Registered learners, coordinators and the owner can view every group, lesson and resource. */
+const isMember = () => !!site.editor || !!site.learners.length;
 const select = (id: string) => $<HTMLSelectElement>(id);
 const localDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** The seven days, Monday to Sunday, of the week containing a date. */
@@ -150,7 +154,7 @@ function renderTimetable() {
 
 /** Explains why a private section is closed, with the next step for this visitor. */
 function renderLocked() {
-  const open = !!site.editor || !!site.learners.length;
+  const open = isMember();
   for (const box of document.querySelectorAll<HTMLElement>(".locked")) {
     box.hidden = open;
     box.replaceChildren(...(email
@@ -163,14 +167,13 @@ function renderLocked() {
         ]),
       h("p", {}, h("a", { href: "#info" }, "How to pay and register")));
   }
-  $("linksHelp").hidden = $("lessonsHelp").hidden = !open;
+  for (const el of document.querySelectorAll<HTMLElement>(".members")) el.hidden = !open;
 }
 
 function renderLinks() {
-  const mine = (g: (typeof GROUPS)[number]) => !!myGrade && g.grade === Number(myGrade);
-  const grades = site.learners.map((l) => l.grade);
-  const open = GROUPS.filter((g) => !!site.editor || (!!grades.length && groupOpenTo(g, grades)));
-  const ordered = open.sort((a, b) => Number(mine(b)) - Number(mine(a)));
+  const grades = site.learners.length ? site.learners.map((l) => l.grade) : [Number(myGrade)];
+  const mine = (g: (typeof GROUPS)[number]) => g.grade !== null && grades.includes(g.grade);
+  const ordered = (isMember() ? [...GROUPS] : []).sort((a, b) => Number(mine(b)) - Number(mine(a)));
   $("links").replaceChildren(...ordered.map((g) => {
     const url = site.links.find((l) => l.key === g.key)?.url;
     return h("div", { class: "card" },
@@ -194,13 +197,17 @@ function renderLinks() {
   }));
 }
 
-/** Administrators see every subject, narrowed by grade; learners see the ones they registered for. */
-const visibleSubjects = (grade: string) => site.editor
-  ? Object.keys(SUBJECTS).filter((s) => !grade || SUBJECTS[s].includes(Number(grade)))
-  : [...new Set(site.learners.flatMap((l) => l.subjects))];
+/** Every subject, narrowed by grade, with the ones a learner registered for first. */
+function visibleSubjects(grade: string): string[] {
+  if (!isMember()) return [];
+  const mine = (s: string) => Number(site.learners.some((l) => l.subjects.includes(s)));
+  return Object.keys(SUBJECTS)
+    .filter((s) => !grade || SUBJECTS[s].includes(Number(grade)))
+    .sort((a, b) => mine(b) - mine(a));
+}
 
 function renderLessons() {
-  const grade = site.editor ? select("lesGrade").value : "";
+  const grade = select("lesGrade").value;
   $("lessons").replaceChildren(...visibleSubjects(grade).map((subject) => {
     const list = site.resources.filter((r) => r.kind === LESSON && r.subject === subject && (!grade || r.grade === Number(grade)));
     return h("div", { class: "card" }, h("h3", {}, subject),
@@ -233,7 +240,7 @@ function startLesson(subject: string) {
 }
 
 function renderResources() {
-  const grade = site.editor ? select("resGrade").value : "";
+  const grade = select("resGrade").value;
   const packs = visibleSubjects(grade);
   // The server only sends what this visitor may open.
   $("packs").replaceChildren(...packs.map((subject) => {
@@ -551,9 +558,10 @@ async function load() {
 
 function showView() {
   const id = location.hash.slice(1);
-  const current = Object.hasOwn(VIEWS, id) ? id : "home";
+  const learnerOnly = !site.editor && !!site.learners.length;
+  const current = Object.hasOwn(VIEWS, id) && !(learnerOnly && STAFF_VIEWS.includes(id)) ? id : "home";
   for (const v of Object.keys(VIEWS)) $(`v-${v}`).hidden = v !== current;
-  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([v]) => v !== "coordinators" || site.editor?.owner).map(([v, label]) =>
+  $("nav").replaceChildren(...Object.entries(VIEWS).filter(([v]) => learnerOnly ? !STAFF_VIEWS.includes(v) : v !== "coordinators" || site.editor?.owner).map(([v, label]) =>
     h("a", { href: `#${v}`, "aria-current": v === current ? "page" : undefined }, label)));
 }
 
@@ -633,7 +641,7 @@ for (const kind of ["pdf", "jpg"] as const) {
 onSubmit("noticeForm", "Notice posted.", (f) => api("POST", "notices", { text: field(f, "text") }));
 onSubmit("posterForm", "Poster added.", async (f) =>
   api("POST", `posters?${new URLSearchParams({ alt: field(f, "alt") })}`, await shrinkImage(fileIn(f)!)));
-onSubmit("resForm", "Added. Learners registered for that subject can now open it.", async (f) => {
+onSubmit("resForm", "Added. Every registered learner can now open it.", async (f) => {
   const details = { kind: field(f, "kind"), grade: field(f, "grade"), subject: field(f, "subject"), title: field(f, "title") };
   const url = field(f, "url");
   const chosen = fileIn(f);
@@ -643,7 +651,7 @@ onSubmit("resForm", "Added. Learners registered for that subject can now open it
   await (file ? api("POST", `resources?${new URLSearchParams(details)}`, file) : api("POST", "resources", { ...details, url }));
 });
 $("resForm").addEventListener("reset", () => setTimeout(resourceSubjects));
-onSubmit("lessonForm", "Lesson added. Learners registered for that subject can now join.", (f) =>
+onSubmit("lessonForm", "Lesson added. Every registered learner can now join.", (f) =>
   api("POST", "resources", { kind: LESSON, ...Object.fromEntries(new FormData(f)) }));
 $("lessonForm").addEventListener("reset", () => setTimeout(lessonSubjects));
 $("learnerForm").addEventListener("submit", async (e) => {
