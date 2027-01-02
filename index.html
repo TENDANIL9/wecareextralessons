@@ -41,7 +41,7 @@
 <div class="card"><h3>My grade</h3><div class="row"><select id="myGrade" aria-label="My grade"></select></div><p class="mute">Shows your grade’s classes and group first, on this device.</p></div>
 <div class="card"><h3>Fees</h3><div class="scroll"><table><tbody><tr><td>1 subject</td><td>R150</td></tr><tr><td>2 subjects</td><td>R300</td></tr><tr><td>3 subjects</td><td>R450</td></tr><tr><td>Registration (new learners, once)</td><td>R100</td></tr></tbody></table></div><p>Payments run from January to November 2027.</p><p class="mute">No entry without the first payment and the registration fee (where it applies).</p></div>
 <div class="card"><h3>How to pay</h3><p><strong>Bank deposit or EFT:</strong> FNB, account number <strong style="user-select:all">63190667750</strong><br><strong>Reference:</strong> child’s name, surname and grade</p><p><strong>Cash:</strong> bring it on Tuesday, 5 January 2027</p><p>After paying by bank, send proof of payment to a coordinator on WhatsApp.</p></div>
-<div class="card"><h3>How to register</h3><ol><li>Choose your grade and subjects.</li><li>Pay the first fee, plus registration if you are new.</li><li>Send the learner’s details and proof of payment to a coordinator.</li><li>Include an email address, the learner’s own or a parent’s. A coordinator registers the learner with it.</li><li>Choose “Log in”, then “Create account” with that same email. Your WhatsApp groups and the online lessons, homework, tests and resources for your subjects then open.</li></ol></div>
+<div class="card"><h3>How to register</h3><ol><li>Choose your grade and subjects.</li><li>Pay the first fee, plus registration if you are new.</li><li>Send the learner’s details and proof of payment to a coordinator.</li><li>Include an email address, the learner’s own or a parent’s. A coordinator registers the learner with it.</li><li>Choose “Log in”, then “Create account” with that same email. The WhatsApp groups and all online lessons, homework, tests and resources then open.</li></ol></div>
 <h2>Contact the coordinators</h2>
 <div class="grid">
 <div class="card"><h3>Mr Mashige</h3><a href="tel:+27826385423">082 638 5423</a></div>
@@ -57,11 +57,11 @@
 <h3>Whole week</h3><p class="mute ed" hidden>Type a time such as 15:00–16:30. Each box saves when you leave it; clear a box to unschedule the class.</p>
 <div class="scroll"><table id="tt"></table></div></section>
 
-<section class="view" id="v-join" hidden><h2>WhatsApp groups</h2><div class="card locked" hidden></div><p class="mute" id="linksHelp" hidden>Join your grade’s group. Parents and Notices are for updates. Please keep these links to yourself.</p><div class="grid" id="links"></div></section>
+<section class="view" id="v-join" hidden><h2>WhatsApp groups</h2><div class="card locked" hidden></div><p class="mute members" hidden>Join your grade’s group. Parents and Notices are for updates. Please keep these links to yourself.</p><div class="grid" id="links"></div></section>
 
 <section class="view" id="v-lessons" hidden><h2>Online lessons</h2><div class="card locked" hidden></div>
-<p class="mute" id="lessonsHelp" hidden>Join on Microsoft Teams or Zoom at the time shown. Please keep these links to yourself.</p>
-<div class="row ed" hidden><select id="lesGrade" aria-label="Filter by grade"></select></div>
+<p class="mute members" hidden>Join on Microsoft Teams or Zoom at the time shown. Please keep these links to yourself.</p>
+<div class="row members" hidden><select id="lesGrade" aria-label="Filter by grade"></select></div>
 <form class="card ed" id="lessonForm" hidden><h3>Add an online lesson</h3>
 <div class="fields"><label>Grade<select name="grade" id="oGrade"></select></label>
 <label>Subject<select name="subject" id="oSubj"></select></label>
@@ -72,7 +72,7 @@
 <div class="grid" id="lessons"></div></section>
 
 <section class="view" id="v-resources" hidden><h2>Homework, tests and resources</h2><div class="card locked" hidden></div>
-<div class="row ed" hidden><select id="resGrade" aria-label="Filter by grade"></select></div>
+<div class="row members" hidden><select id="resGrade" aria-label="Filter by grade"></select></div>
 <form class="card ed" id="resForm" hidden><h3>Add homework, a test or a resource</h3>
 <div class="row"><select name="kind" id="rKind" aria-label="Type"></select><select name="grade" id="rGrade" aria-label="Grade"></select><select name="subject" id="rSubj" aria-label="Subject"></select></div>
 <div class="row"><input name="title" id="rTitle" placeholder="Title, e.g. Algebra homework, week 3" aria-label="Title" class="grow" maxlength="150" required></div>

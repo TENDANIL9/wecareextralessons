@@ -4,7 +4,7 @@ import { getUser } from "@netlify/identity";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { attendance, groupLinks, learners, notices, payments, posters, resources, slots, staff } from "../../db/schema.js";
-import { FILE_TYPES, GRADES, groupOpenTo, GROUPS, LESSON, MATERIALS, MAX_UPLOAD, meetingService, OWNER_LOGGED_OUT, PAY_MONTHS, subjectsFor } from "../../shared/programme.js";
+import { FILE_TYPES, GRADES, GROUPS, LESSON, MATERIALS, MAX_UPLOAD, meetingService, OWNER_LOGGED_OUT, PAY_MONTHS, subjectsFor } from "../../shared/programme.js";
 
 class HttpError extends Error {
   constructor(public status: number, message: string) {
@@ -42,14 +42,8 @@ async function currentVisitor(context: Context): Promise<Visitor> {
   return { editor: row ? { email, owner: false } : null, learners: enrolled };
 }
 
-const mayOpenResource = (who: Visitor, r: { grade: number; subject: string }) =>
-  !!who.editor || who.learners.some((l) => l.grade === r.grade && l.subjects.includes(r.subject));
-
-function mayOpenGroup(who: Visitor, key: string): boolean {
-  if (who.editor) return true;
-  const group = GROUPS.find((g) => g.key === key);
-  return !!group && who.learners.length > 0 && groupOpenTo(group, who.learners.map((l) => l.grade));
-}
+/** Registered learners may view every group, lesson and resource, whatever their grade or subjects. */
+const isMember = (who: Visitor) => !!who.editor || who.learners.length > 0;
 
 // ---- input checks ----
 function str(value: unknown, label: string, max: number): string {
@@ -147,7 +141,7 @@ function attachment(name: string): string {
   return `attachment; filename="${safe.replace(/[^\x20-\x7e]|%/g, "-")}"; filename*=UTF-8''${encoded}`;
 }
 
-/** Posters are public, resources follow the learner's subjects, and proof of payment is for coordinators. */
+/** Posters are public, resources are for any registered learner, and proof of payment is for coordinators. */
 async function serveFile(key: string, asDownload: boolean, context: Context): Promise<Response> {
   const missing = new HttpError(404, "File not found, or you do not have access to it. Try logging in first.");
   const type = Object.keys(FILE_TYPES).find((t) => key.endsWith(`.${FILE_TYPES[t]}`));
@@ -157,7 +151,7 @@ async function serveFile(key: string, asDownload: boolean, context: Context): Pr
   if (!poster) {
     const who = await currentVisitor(context);
     const [resource] = await db.select().from(resources).where(eq(resources.fileKey, key));
-    const allowed = resource ? mayOpenResource(who, resource) : !!who.editor;
+    const allowed = resource ? isMember(who) : !!who.editor;
     if (!allowed) throw missing;
     if (resource) title = resource.title;
   }
@@ -196,8 +190,8 @@ async function route(req: Request, context: Context): Promise<Response> {
       notices: noticeRows,
       posters: posterRows,
       slots: slotRows,
-      links: linkRows.filter((l) => mayOpenGroup(who, l.key)),
-      resources: resourceRows.filter((r) => mayOpenResource(who, r)),
+      links: isMember(who) ? linkRows : [],
+      resources: isMember(who) ? resourceRows : [],
     });
   }
 

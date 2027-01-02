@@ -19,10 +19,6 @@ export const GROUPS = [
   { key: "notices", name: "Notices", grade: null },
 ];
 
-/** Groups open to a registered learner: their own grade's, plus the ones for everybody. */
-export const groupOpenTo = (group: { grade: number | null }, grades: number[]) =>
-  group.grade === null || grades.includes(group.grade);
-
 /** Fees are paid from January to November. */
 export const PAY_YEAR = 2027;
 export const PAY_MONTHS = [
